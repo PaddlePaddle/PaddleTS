@@ -112,5 +112,17 @@ class TestDifferenceFeature(TestCase):
             self.assertTrue(known_true_df.equals(known))
 
 
+class TestDifferenceFeatureValidation(unittest.TestCase):
+    def test_invalid_parameters_raise(self):
+        with self.assertRaises(Exception):
+            DifferenceFeatureGenerator(
+                cols=["other"], difference_points=4, down_samples=0)
+        with self.assertRaises(Exception):
+            DifferenceFeatureGenerator(cols=["other"], difference_points=-1)
+        with self.assertRaises(Exception):
+            DifferenceFeatureGenerator(
+                cols=["other"], difference_points=4, down_samples=-2)
+
+
 if __name__ == "__main__":
     unittest.main()
