@@ -364,5 +364,44 @@ class TestSplitter(TestCase):
                 break
 
 
+class TestSplitterSkipAndMaxTrain(TestCase):
+    def _dataset(self, n=12):
+        target = TimeSeries.load_from_dataframe(
+            pd.Series(
+                np.arange(n, dtype=np.float32),
+                index=pd.date_range("2022-01-01", periods=n, freq="1D"),
+                name="a"))
+        return TSDataset(target)
+
+    def _values(self, dataset):
+        return dataset.target.data.iloc[:, 0].tolist()
+
+    def test_holdout_skip_keeps_test_size(self):
+        splitter = HoldoutSplitter(test_size=3, skip_size=2)
+        train, test = next(splitter.split(self._dataset()))
+        self.assertEqual(self._values(train), [0, 1, 2, 3, 4, 5, 6])
+        self.assertEqual(self._values(test), [9, 10, 11])
+
+    def test_expanding_max_train_uses_most_recent_window(self):
+        splitter = ExpandingWindowSplitter(
+            n_splits=5, test_size=2, max_train_size=5)
+        folds = list(splitter.split(self._dataset()))
+        train, test = folds[-1]
+        self.assertEqual(self._values(train), [5, 6, 7, 8, 9])
+        self.assertEqual(self._values(test), [10, 11])
+
+    def test_expanding_max_train_without_test_size(self):
+        splitter = ExpandingWindowSplitter(n_splits=2, max_train_size=5)
+        folds = list(splitter.split(self._dataset()))
+        self.assertEqual(len(folds), 2)
+
+    def test_slide_window_skip_is_between_train_and_test(self):
+        splitter = SlideWindowSplitter(
+            train_size=5, test_size=2, skip_size=1)
+        train, test = next(splitter.split(self._dataset(13)))
+        self.assertEqual(self._values(train), [0, 1, 2, 3, 4])
+        self.assertEqual(self._values(test), [6, 7])
+
+
 if __name__ == "__main__":
     unittest.main()
