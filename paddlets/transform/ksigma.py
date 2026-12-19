@@ -106,7 +106,7 @@ class KSigma(BaseTransform):
                 logger.warning("%s is not in anomaly_dict" % (col))
                 continue
             lower, upper, mean = self._cols_stats_dict[col]
-            for i, value in enumerate(new_ts[col].astype(float)):
-                new_ts[col][i] = float(
-                    np.where(((value < lower) | (value > upper)), mean, value))
+            series = new_ts[col].astype(float)
+            outlier_mask = (series < lower) | (series > upper)
+            new_ts.set_column(col, series.mask(outlier_mask, mean))
         return new_ts
