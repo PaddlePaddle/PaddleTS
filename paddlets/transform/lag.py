@@ -32,6 +32,14 @@ class LagFeatureGenerator(BaseTransform):
                  down_samples: int=1,
                  suffix: str='_before'):
         super(LagFeatureGenerator, self).__init__()
+        raise_if(
+            not isinstance(lag_points, int) or isinstance(lag_points, bool)
+            or lag_points < 0,
+            "lag_points should be a non-negative integer.")
+        raise_if(
+            not isinstance(down_samples, int)
+            or isinstance(down_samples, bool) or down_samples < 1,
+            "down_samples should be a positive integer.")
         self.lag_points = lag_points
         self.down_samples = down_samples
         self.feature_names = cols
@@ -68,10 +76,10 @@ class LagFeatureGenerator(BaseTransform):
         if not inplace:
             new_ts = dataset.copy()
         target_cols = new_ts.get_target().columns
-        self.feature_names = target_cols if self.feature_names is None else self.feature_names
-        if isinstance(self.feature_names, str):
-            self.feature_names = [self.feature_names]
-        for feature_name in self.feature_names:
+        feature_names = target_cols if self.feature_names is None else self.feature_names
+        if isinstance(feature_names, str):
+            feature_names = [feature_names]
+        for feature_name in feature_names:
             #Get series
             tcov = new_ts.get_item_from_column(feature_name)
             #Generate lag feature content
