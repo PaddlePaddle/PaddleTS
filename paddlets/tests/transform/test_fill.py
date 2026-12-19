@@ -512,5 +512,16 @@ class TestFill(TestCase):
         return
 
 
+class TestFillZeroIgnoresValue(unittest.TestCase):
+    def test_zero_method_fills_zero_even_when_value_is_set(self):
+        df = pd.DataFrame(
+            {"X": [1.0, np.nan, 3.0]},
+            index=pd.date_range("2022-01-01", periods=3, freq="1D"))
+        ts = TSDataset.load_from_dataframe(df=df, known_cov_cols=["X"])
+        result = Fill(cols=["X"], method="zero", value=5).transform(ts)
+        self.assertEqual(
+            result.get_known_cov().data["X"].tolist(), [1.0, 0.0, 3.0])
+
+
 if __name__ == "__main__":
     unittest.main()
