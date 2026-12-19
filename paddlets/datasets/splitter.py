@@ -205,7 +205,7 @@ class HoldoutSplitter(SplitterBase):
         raise_if(n_samples <= test_size + skip_size,
                  "Test size + skip size should <= data target length")
 
-        split_point = n_samples - test_size
+        split_point = n_samples - test_size - skip_size
         indices = np.arange(n_samples)
         yield (
             indices[:split_point],
@@ -374,7 +374,7 @@ class ExpandingWindowSplitter(SplitterBase):
         for start in test_starts:
             if max_train_size is not None and max_train_size < start:
                 yield (
-                    indices[:max_train_size],
+                    indices[start - max_train_size:start],
                     indices[start + skip_size:start + skip_size + test_size], )
             else:
                 yield (
@@ -398,7 +398,7 @@ class ExpandingWindowSplitter(SplitterBase):
         super()._check_params()
         if self._max_train_size:
             raise_if_not(
-                isinstance(self._test_size, numbers.Integral),
+                isinstance(self._max_train_size, numbers.Integral),
                 "The number of max_train_size must be of Integral type. "
                 "%s of type %s was passed." %
                 (self._max_train_size, type(self._max_train_size)))
@@ -549,13 +549,14 @@ class SlideWindowSplitter(SplitterBase):
         raise_if(train_size + test_size + skip_size > n_samples,
                  "Train size + Test size + skip_size exceed the data length!")
 
-        test_starts = range(train_size + skip_size, n_samples, step_size)
+        test_starts = range(train_size + skip_size,
+                            n_samples - test_size + 1, step_size)
 
         indices = np.arange(n_samples)
         for start in test_starts:
             yield (
-                indices[start - train_size:start],
-                indices[start + skip_size:start + skip_size + test_size], )
+                indices[start - skip_size - train_size:start - skip_size],
+                indices[start:start + test_size], )
 
     def _check_params(self):
         """
