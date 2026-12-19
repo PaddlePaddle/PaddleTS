@@ -163,5 +163,27 @@ class TestLagFeature(TestCase):
             self.assertTrue(known_true_df.equals(known))
 
 
+class TestLagFeatureValidationAndReuse(unittest.TestCase):
+    def test_invalid_parameters_raise(self):
+        with self.assertRaises(Exception):
+            LagFeatureGenerator(lag_points=4, down_samples=0)
+        with self.assertRaises(Exception):
+            LagFeatureGenerator(lag_points=-1)
+        with self.assertRaises(Exception):
+            LagFeatureGenerator(lag_points=4, down_samples=-2)
+
+    def test_default_target_cols_are_resolved_per_dataset(self):
+        generator = LagFeatureGenerator(lag_points=1)
+        for target_name in ("load", "power"):
+            df = pd.DataFrame(
+                {target_name: [1.0, 2.0, 3.0]},
+                index=pd.date_range("2022-01-01", periods=3, freq="1D"))
+            ts = TSDataset.load_from_dataframe(
+                df=df, target_cols=target_name)
+            result = generator.transform(ts)
+            observed = result.get_observed_cov().data
+            self.assertIn(target_name + "_before_1", observed.columns)
+
+
 if __name__ == "__main__":
     unittest.main()
