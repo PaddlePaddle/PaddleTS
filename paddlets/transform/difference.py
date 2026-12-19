@@ -32,6 +32,14 @@ class DifferenceFeatureGenerator(BaseTransform):
                  down_samples: int=1,
                  suffix: str='_diff'):
         super(DifferenceFeatureGenerator, self).__init__()
+        raise_if(
+            not isinstance(difference_points, int)
+            or isinstance(difference_points, bool) or difference_points < 0,
+            "difference_points should be a non-negative integer.")
+        raise_if(
+            not isinstance(down_samples, int)
+            or isinstance(down_samples, bool) or down_samples < 1,
+            "down_samples should be a positive integer.")
         self.difference_points = difference_points
         self.down_samples = down_samples
         self.feature_names = cols
@@ -67,9 +75,10 @@ class DifferenceFeatureGenerator(BaseTransform):
         new_ts = dataset
         if not inplace:
             new_ts = dataset.copy()
-        if isinstance(self.feature_names, str):
-            self.feature_names = [self.feature_names]
-        for feature_name in self.feature_names:
+        feature_names = self.feature_names
+        if isinstance(feature_names, str):
+            feature_names = [feature_names]
+        for feature_name in feature_names:
             #Get series
             tcov = new_ts.get_item_from_column(feature_name)
             #Adjust whether to be target
