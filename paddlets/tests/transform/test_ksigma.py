@@ -243,5 +243,17 @@ class TestKSigma(TestCase):
                 np.array(real_known_df['Math']).tolist())
 
 
+class TestKSigmaDatetimeIndex(unittest.TestCase):
+    def test_outlier_replaced_with_datetime_index(self):
+        df = pd.DataFrame(
+            {"X": [10.0, 10.0, 10.0, 100.0]},
+            index=pd.date_range("2022-01-01", periods=4, freq="1D"))
+        ts = TSDataset.load_from_dataframe(df=df, known_cov_cols=["X"])
+        result = KSigma(["X"], k=0).fit(ts).transform(ts)
+        data = result.get_known_cov().data
+        self.assertEqual(len(data), 4)
+        self.assertEqual(data["X"].tolist(), [32.5, 32.5, 32.5, 32.5])
+
+
 if __name__ == "__main__":
     unittest.main()
