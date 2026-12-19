@@ -107,38 +107,25 @@ class Fill(BaseTransform):
         new_ts = dataset
         if not inplace:
             new_ts = dataset.copy()
-        all_method = {
-            'pre': {
-                'method': 'ffill',
-                'value': None
-            },
-            'next': {
-                'method': 'bfill',
-                'value': None
-            },
-            'zero': {
-                'method': None,
-                'value': self.value
-            },
-            'default': {
-                'method': None,
-                'value': self.value
-            }
-        }
-
         for col in self._cols:
-            sub_data = dataset[col]  #.astype(float)
-            lack_index = dataset[col][dataset[col].isnull()].index
+            series = new_ts[col].copy()
+            lack_index = series[series.isnull()].index
             self._cols_lost_dict[col] = lack_index
-            if self.method in all_method:
-                new_ts[col].fillna(
-                    method=all_method[self.method]['method'],
-                    value=all_method[self.method]['value'],
-                    inplace=True)
+            if self.method == 'pre':
+                filled = series.ffill()
+            elif self.method == 'next':
+                filled = series.bfill()
+            elif self.method == 'zero':
+                filled = series.fillna(0)
+            elif self.method == 'default':
+                filled = series.fillna(self.value)
             else:
-                roll_window = pd.Series.rolling(new_ts[col], window=self.window_size, \
-                                                min_periods=self.min_num_non_missing_values)
+                filled = series
                 for index in lack_index:
-                    new_ts[col].loc[index] = roll_window.__getattribute__(
-                        self.method)()[index]
+                    roll_window = filled.rolling(
+                        window=self.window_size,
+                        min_periods=self.min_num_non_missing_values)
+                    filled.loc[index] = getattr(
+                        roll_window, self.method)().loc[index]
+            new_ts.set_column(col, filled)
         return new_ts
